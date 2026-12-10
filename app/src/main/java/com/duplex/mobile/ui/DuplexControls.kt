@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -80,36 +81,43 @@ fun DuplexTextChip(
     }
 }
 
-/** 左侧独立的急停：不覆盖页面，不挤压其它按钮；空闲时仍保留位置但视觉降级。 */
+/** 左侧独立的急停：红色停机图标 + 「急停」，不覆盖页面、不遮挡其它按钮。 */
 @Composable
 fun EmergencyStopButton(active: Boolean, onClick: () -> Unit) {
-    val color = if (active) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
-    val fill = if (active) MaterialTheme.colorScheme.error.copy(alpha = 0.12f) else Color.Transparent
+    val error = MaterialTheme.colorScheme.error
+    val fill = if (active) error.copy(alpha = 0.12f) else Color.Transparent
     Column(
         modifier = Modifier
-            .size(width = 40.dp, height = 44.dp)
+            .size(width = 44.dp, height = 50.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(fill)
             .border(
                 1.dp,
-                if (active) MaterialTheme.colorScheme.error.copy(alpha = 0.55f)
-                else MaterialTheme.colorScheme.outlineVariant,
+                error.copy(alpha = if (active) 0.55f else 0.35f),
                 RoundedCornerShape(10.dp)
             )
             .semantics {
                 contentDescription = "急停"
                 role = Role.Button
             }
-            .clickable(enabled = active, onClick = onClick),
+            .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
     ) {
         Box(
             Modifier
-                .size(11.dp)
-                .background(color, RoundedCornerShape(2.dp))
-        )
+                .size(18.dp)
+                .clip(CircleShape)
+                .background(error),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier
+                    .size(7.dp)
+                    .background(Color.White, RoundedCornerShape(1.dp))
+            )
+        }
         Spacer(Modifier.height(2.dp))
-        Text("停", fontSize = 9.sp, color = color)
+        Text("急停", fontSize = 9.sp, color = error, maxLines = 1)
     }
 }
