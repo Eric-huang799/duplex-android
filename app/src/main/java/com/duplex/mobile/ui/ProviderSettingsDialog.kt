@@ -19,12 +19,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import com.duplex.mobile.SettingsStore
 import com.duplex.mobile.agent.ProviderStore
 
@@ -49,6 +52,7 @@ fun SettingsDialog(providers: ProviderStore, settings: SettingsStore, onDismiss:
     var base by remember { mutableStateOf("") }
     var key by remember { mutableStateOf("") }
     var model by remember { mutableStateOf("") }
+    var maxRounds by remember { mutableStateOf(settings.maxToolRounds) }
 
     fun load(p: ProviderStore.Provider?) {
         editing = p
@@ -79,6 +83,45 @@ fun SettingsDialog(providers: ProviderStore, settings: SettingsStore, onDismiss:
                             selected = settings.theme == value,
                             onClick = { settings.updateTheme(value) },
                             label = { Text(name) }
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(12.dp))
+
+                Text("Agent", style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "单轮工具调用上限：${maxRounds} 次",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Slider(
+                    value = maxRounds.toFloat(),
+                    onValueChange = {
+                        val next = it.roundToInt().coerceIn(1, 200)
+                        maxRounds = next
+                        settings.updateMaxToolRounds(next)
+                    },
+                    valueRange = 1f..200f
+                )
+                Text("审批权限", style = MaterialTheme.typography.labelMedium)
+                Spacer(Modifier.height(4.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    SettingsStore.APPROVAL_OPTIONS.forEach { (value, label) ->
+                        FilterChip(
+                            selected = settings.approvalMode == value,
+                            onClick = { settings.updateApprovalMode(value) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            ),
+                            label = { Text(label) }
                         )
                     }
                 }

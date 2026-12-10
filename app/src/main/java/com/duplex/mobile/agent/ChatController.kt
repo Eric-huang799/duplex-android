@@ -9,8 +9,10 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonNull
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import com.duplex.mobile.SettingsStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -33,19 +35,22 @@ class ChatMessage(
  * 内置 agent：与桌面版 src/main/agent/runtime.ts 的循环等价。
  * LLM 流式输出 → 工具调用 → 执行（ToolBridge）→ 回填结果 → 继续，直到无工具调用。
  */
-private const val DEFAULT_MAX_TOOL_ROUNDS = 60
-
 class ChatController(
     private val context: Context,
     private val scope: CoroutineScope,
     private val bridge: ToolBridge,
-    val config: ProviderStore
+    val config: ProviderStore,
+    private val settings: SettingsStore
 ) {
     val messages = mutableStateListOf<ChatMessage>()
 
     var running by mutableStateOf(false)
         private set
     var status by mutableStateOf("")
+        private set
+
+    data class PendingApproval(val tool: String, val detail: String, val deferred: CompletableDeferred<Boolean>)
+    var pendingApproval by mutableStateOf<PendingApproval?>(null)
         private set
 
     private val client = OpenAiClient()
@@ -124,9 +129,35 @@ class ChatController(
     }
 
     fun stop() {
+        pendingApproval?.deferred?.complete(false)
+        pendingApproval = null
         if (job?.isActive == true) {
             status = "正在停止…"
             job?.cancel()
+        }
+    }
+
+    fun respondApproval(allow: Boolean) {
+        pendingApproval?.deferred?.complete(allow)
+        pendingApproval = null
+    }
+
+    private fun needsApproval(tool: String): Boolean = when (settings.approvalMode) {
+        SettingsStore.MODE_AUTO -> false
+        SettingsStore.MODE_CRITICAL -> tool !in setOf(
+            "list_tabs", "new_tab", "close_tab", "switch_tab", "navigate", "history",
+            "snapshot", "get_html", "query", "scroll", "wait", "get_console", "search"
+        )
+        else -> true
+    }
+
+    private suspend fun requestApproval(tool: String, args: String): Boolean {
+        val deferred = CompletableDeferred<Boolean>()
+        pendingApproval = PendingApproval(tool, args.take(600), deferred)
+        return try {
+            deferred.await()
+        } finally {
+            pendingApproval = null
         }
     }
 
@@ -195,8 +226,8 @@ class ChatController(
     private suspend fun runLoop() {
         var iterations = 0
         while (true) {
-            if (++iterations > DEFAULT_MAX_TOOL_ROUNDS) {
-                addMsg("info", "已达单轮工具调用上限（60 次），先停下来。")
+            if (++iterations > settings.maxToolRounds) {
+                addMsg("info", "已达单轮工具调用上限（${settings.maxToolRounds} 次），先停下来。")
                 return
             }
             status = "思考中…"
@@ -228,12 +259,27 @@ class ChatController(
             for (tc in result.toolCalls) {
                 val card = addMsg("tool", "", tc.name)
                 card.toolStatus = "running"
-                status = "正在执行 ${tc.name}…"
                 val argsObj = try {
                     JsonParser.parseString(tc.args.ifBlank { "{}" }).asJsonObject
                 } catch (e: Exception) {
                     JsonObject()
                 }
+                if (needsApproval(tc.name)) {
+                    status = "等待许可：${tc.name}"
+                    val allowed = requestApproval(tc.name, argsObj.toString())
+                    if (!allowed) {
+                        card.toolStatus = "error"
+                        card.toolDetail = "用户拒绝执行"
+                        addMsg("info", "已拒绝 ${tc.name}，本轮停止。")
+                        history.add(JsonObject().apply {
+                            addProperty("role", "tool")
+                            addProperty("tool_call_id", tc.id)
+                            addProperty("content", "ERROR: user denied this tool call")
+                        })
+                        return
+                    }
+                }
+                status = "正在执行 ${tc.name}…"
                 val out = bridge.execute(tc.name, argsObj)
                 card.toolStatus = if (out.startsWith("ERROR")) "error" else "done"
                 card.toolDetail = if (out.length > 400) out.take(400) + "…" else out

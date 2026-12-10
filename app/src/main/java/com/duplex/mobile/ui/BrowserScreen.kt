@@ -64,7 +64,7 @@ fun BrowserScreen(tabs: TabManager, settings: SettingsStore) {
     val provider = remember { ProviderStore(context) }
     val annotations = remember { AnnotationController(tabs, scope) }
     val bridge = remember { ToolBridge(tabs, annotations) }
-    val chat = remember { ChatController(context, scope, bridge, provider) }
+    val chat = remember { ChatController(context, scope, bridge, provider, settings) }
 
     LaunchedEffect(Unit) {
         if (tabs.tabs.isEmpty()) tabs.createTab()

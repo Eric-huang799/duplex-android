@@ -1,5 +1,10 @@
 package com.duplex.mobile.ui
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -29,6 +35,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
@@ -49,16 +59,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.duplex.mobile.SettingsStore
 import com.duplex.mobile.agent.AnnotationController
 import com.duplex.mobile.agent.ChatController
 import com.duplex.mobile.agent.ChatMessage
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+
+private val WATER_QUIPS = listOf(
+    "鳄鱼说只是路过", "鳄鱼装木头，水豚装信", "水豚在给鳄鱼看牙",
+    "背上的鸟换了两班", "站岗鸟的工资是虫子", "水豚打了个喷嚏",
+    "蜻蜓落在水豚鼻子上", "乌龟又输了", "鸭子插队，全员通过",
+    "全家开会选水坑", "小水豚第一次泡澡", "点名，鳄鱼也到了",
+    "那只水豚不是我们群的", "数水豚，数一半它们动了", "投票结果：继续不动",
+    "沼泽 Wi-Fi 升级中", "隔壁水坑更圆，不搬", "鳄鱼翻了个身"
+)
 
 /** 右侧 AI 聊天面板：手机全屏抽屉 / 平板侧栏通用。 */
 @Composable
@@ -78,6 +100,28 @@ fun ChatPanel(
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val cfg = controller.config
+    var quip by remember { mutableStateOf<String?>(null) }
+    val quipPulse = rememberInfiniteTransition(label = "quip")
+    val quipAlpha by quipPulse.animateFloat(
+        initialValue = 0.55f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
+        label = "quipAlpha"
+    )
+
+    LaunchedEffect(controller.running) {
+        if (!controller.running) {
+            quip = null
+            return@LaunchedEffect
+        }
+        delay((4000..9000).random().toLong())
+        while (true) {
+            quip = WATER_QUIPS.random()
+            delay((3500..4500).random().toLong())
+            quip = null
+            delay((10000..25000).random().toLong())
+        }
+    }
 
     fun submitInput() {
         val q = input.trim()
@@ -163,6 +207,46 @@ fun ChatPanel(
             }
 
             HorizontalDivider()
+
+            if (controller.running && quip != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
+                    Text(
+                        quip.orEmpty(),
+                        modifier = Modifier.padding(start = 8.dp).alpha(quipAlpha),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.tertiary
+                    )
+                }
+            }
+
+            Row(
+                Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "权限",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(end = 4.dp)
+                )
+                SettingsStore.APPROVAL_OPTIONS.forEach { (value, label) ->
+                    FilterChip(
+                        selected = settings.approvalMode == value,
+                        onClick = { settings.updateApprovalMode(value) },
+                        label = { Text(label, fontSize = 11.sp) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ),
+                        modifier = Modifier.padding(start = 4.dp)
+                    )
+                }
+            }
 
             // 模型快速切换栏
             Row(
@@ -289,6 +373,36 @@ fun ChatPanel(
 
     if (showSettings) {
         SettingsDialog(cfg, settings, onDismiss = { showSettings = false })
+    }
+
+    controller.pendingApproval?.let { req ->
+        AlertDialog(
+            onDismissRequest = { controller.respondApproval(false) },
+            title = { Text("需要你的许可") },
+            text = {
+                Column {
+                    Text("AI 想执行：${req.tool}")
+                    Text(
+                        req.detail.take(600),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    Text(
+                        "当前权限：" + (SettingsStore.APPROVAL_OPTIONS.firstOrNull { it.first == settings.approvalMode }?.second ?: "严格"),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = { controller.respondApproval(true) }) { Text("允许执行") }
+            },
+            dismissButton = {
+                TextButton(onClick = { controller.respondApproval(false) }) { Text("拒绝") }
+            }
+        )
     }
 }
 

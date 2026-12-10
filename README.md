@@ -22,6 +22,7 @@ A shared browser for a human and an AI on Android — the human sees the rendere
 - [x] **P5** in-app settings — multi-provider API management (per-vendor configs stored separately, one-tap switching, quick model switcher above the chat input, theme selector)
 - [x] **P6** page annotation (box / circle / arrow / element pick, markers follow scrolling, structured hand-off to the AI, `annotation_mode` tool) + Markdown overhaul (GFM tables, task lists, clickable links) + coexisting `preview` build (`com.duplex.mobile.next`, installed side-by-side with a release build)
 - [x] **P7** C+B visual system (light Sand / dark Graphite) + in-app update check (GitHub Releases, APK signature verification, user-confirmed install)
+- [x] **P8** per-turn tool limit (default 60, adjustable in Settings) + three approval presets (strict / key-only / auto) + random capybara run notes
 - [ ] narrow-phone layout polish & screenshot tool (deferred)
 
 ## Updates
