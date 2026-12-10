@@ -103,6 +103,7 @@ class ProviderStore(context: Context) {
     private fun guessLabel(base: String): String = when {
         base.contains("deepseek") -> "DeepSeek"
         base.contains("kimi") || base.contains("moonshot") -> "Kimi"
+        base.contains("minimax") -> "MiniMax"
         base.contains("bigmodel") -> "智谱 GLM"
         base.contains("dashscope") -> "通义千问"
         base.contains("localhost") || base.contains("127.0.0.1") -> "Ollama（本机）"
@@ -114,6 +115,7 @@ class ProviderStore(context: Context) {
     companion object {
         val PRESETS = listOf(
             Preset("DeepSeek", "https://api.deepseek.com/v1", "deepseek-v4-flash"),
+            Preset("MiniMax", "https://api.minimaxi.com/v1", "MiniMax-M3.1-Flash"),
             Preset("Kimi", "https://api.moonshot.cn/v1", ""),
             Preset("智谱 GLM", "https://open.bigmodel.cn/api/paas/v4", "glm-4-plus"),
             Preset("通义千问", "https://dashscope.aliyuncs.com/compatible-mode/v1", "qwen-plus"),
