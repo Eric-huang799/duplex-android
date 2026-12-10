@@ -87,6 +87,12 @@ fun SettingsDialog(providers: ProviderStore, settings: SettingsStore, onDismiss:
                 HorizontalDivider()
                 Spacer(Modifier.height(12.dp))
 
+                UpdateSection()
+
+                Spacer(Modifier.height(12.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(12.dp))
+
                 // ---- 供应商列表 ----
                 Text("供应商与 API", style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(6.dp))

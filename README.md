@@ -1,6 +1,6 @@
 # Duplex for Android
 
-> **Work in progress** · Android 8.0+ · signed APK on [Releases](https://github.com/Eric-huang799/duplex-android/releases). Desktop version: [duplex](https://github.com/Eric-huang799/duplex)
+> **0.3.2 正式版** · Android 8.0+ · signed APK on [Releases](https://github.com/Eric-huang799/duplex-android/releases). Desktop version: [duplex](https://github.com/Eric-huang799/duplex)
 
 一部人和 AI 共用的 Android 浏览器：人看渲染页面，AI 通过内置模型 API 读取页面结构并操控浏览器，人可随时接管。
 
@@ -19,7 +19,16 @@ A shared browser for a human and an AI on Android — the human sees the rendere
 - [x] **P4** release signing (keystore) + GitHub release
 - [x] **P5** in-app settings — multi-provider API management (per-vendor configs stored separately, one-tap switching, quick model switcher above the chat input, theme selector)
 - [x] **P6** page annotation (box / circle / arrow / element pick, markers follow scrolling, structured hand-off to the AI, `annotation_mode` tool) + Markdown overhaul (GFM tables, task lists, clickable links) + coexisting `preview` build (`com.duplex.mobile.next`, installed side-by-side with a release build)
+- [x] **P7** C+B visual system (light Sand / dark Graphite) + in-app update check (GitHub Releases, APK signature verification, user-confirmed install)
 - [ ] narrow-phone layout polish & screenshot tool (deferred)
+
+## Updates
+
+Settings → 关于与更新 → 检查更新 reads the latest GitHub Release of this repository.
+When a newer version exists it downloads the APK, verifies its signing certificate
+against the installed app, then hands it to the system installer. Nothing is
+installed silently. The older preview package `com.duplex.mobile.next` remains
+separate, so it is not overwritten by the formal `com.duplex.mobile` build.
 
 ## Build
 

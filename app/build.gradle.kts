@@ -19,8 +19,8 @@ android {
         applicationId = "com.duplex.mobile"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "0.3.2"
         manifestPlaceholders["appLabel"] = "Duplex"
     }
 
@@ -73,6 +73,7 @@ dependencies {
 
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
 
     implementation("androidx.compose.ui:ui")
