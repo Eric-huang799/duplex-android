@@ -64,8 +64,8 @@ fun SettingsDialog(providers: ProviderStore, settings: SettingsStore, onDismiss:
         text = {
             Column(
                 Modifier
-                    .verticalScroll(rememberScrollState())
                     .heightIn(max = 600.dp)
+                    .verticalScroll(rememberScrollState())
             ) {
                 // ---- 主题 ----
                 Text("主题", style = MaterialTheme.typography.labelLarge)
