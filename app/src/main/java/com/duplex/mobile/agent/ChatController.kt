@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -48,6 +49,18 @@ class ChatController(
         private set
     var status by mutableStateOf("")
         private set
+    var runQuip by mutableStateOf<String?>(null)
+        private set
+    private var quipJob: Job? = null
+
+    private val waterQuips = listOf(
+        "鳄鱼说只是路过", "鳄鱼装木头，水豚装信", "水豚在给鳄鱼看牙",
+        "背上的鸟换了两班", "站岗鸟的工资是虫子", "水豚打了个喷嚏",
+        "蜻蜓落在水豚鼻子上", "乌龟又输了", "鸭子插队，全员通过",
+        "全家开会选水坑", "小水豚第一次泡澡", "点名，鳄鱼也到了",
+        "那只水豚不是我们群的", "数水豚，数一半它们动了", "投票结果：继续不动",
+        "沼泽 Wi-Fi 升级中", "隔壁水坑更圆，不搬", "鳄鱼翻了个身"
+    )
 
     data class PendingApproval(val tool: String, val detail: String, val deferred: CompletableDeferred<Boolean>)
     var pendingApproval by mutableStateOf<PendingApproval?>(null)
@@ -106,6 +119,7 @@ class ChatController(
         })
         persist()
         running = true
+        startQuips()
         job = scope.launch {
             try {
                 runLoop()
@@ -122,6 +136,8 @@ class ChatController(
                     }
                     persist()
                 }
+                quipJob?.cancel()
+                runQuip = null
                 running = false
                 status = ""
             }
@@ -129,11 +145,30 @@ class ChatController(
     }
 
     fun stop() {
+        quipJob?.cancel()
+        runQuip = null
         pendingApproval?.deferred?.complete(false)
         pendingApproval = null
         if (job?.isActive == true) {
             status = "正在停止…"
             job?.cancel()
+        }
+    }
+
+    private fun startQuips() {
+        quipJob?.cancel()
+        quipJob = scope.launch {
+            try {
+                delay((1200..3000).random().toLong())
+                while (true) {
+                    runQuip = waterQuips.random()
+                    delay((4000..6000).random().toLong())
+                    runQuip = null
+                    delay((8000..18000).random().toLong())
+                }
+            } finally {
+                runQuip = null
+            }
         }
     }
 

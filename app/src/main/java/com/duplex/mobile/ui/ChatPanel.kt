@@ -70,17 +70,7 @@ import com.duplex.mobile.SettingsStore
 import com.duplex.mobile.agent.AnnotationController
 import com.duplex.mobile.agent.ChatController
 import com.duplex.mobile.agent.ChatMessage
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-private val WATER_QUIPS = listOf(
-    "鳄鱼说只是路过", "鳄鱼装木头，水豚装信", "水豚在给鳄鱼看牙",
-    "背上的鸟换了两班", "站岗鸟的工资是虫子", "水豚打了个喷嚏",
-    "蜻蜓落在水豚鼻子上", "乌龟又输了", "鸭子插队，全员通过",
-    "全家开会选水坑", "小水豚第一次泡澡", "点名，鳄鱼也到了",
-    "那只水豚不是我们群的", "数水豚，数一半它们动了", "投票结果：继续不动",
-    "沼泽 Wi-Fi 升级中", "隔壁水坑更圆，不搬", "鳄鱼翻了个身"
-)
 
 /** 右侧 AI 聊天面板：手机全屏抽屉 / 平板侧栏通用。 */
 @Composable
@@ -100,7 +90,6 @@ fun ChatPanel(
     val keyboard = LocalSoftwareKeyboardController.current
     val scope = rememberCoroutineScope()
     val cfg = controller.config
-    var quip by remember { mutableStateOf<String?>(null) }
     val quipPulse = rememberInfiniteTransition(label = "quip")
     val quipAlpha by quipPulse.animateFloat(
         initialValue = 0.55f,
@@ -108,20 +97,6 @@ fun ChatPanel(
         animationSpec = infiniteRepeatable(tween(1200), RepeatMode.Reverse),
         label = "quipAlpha"
     )
-
-    LaunchedEffect(controller.running) {
-        if (!controller.running) {
-            quip = null
-            return@LaunchedEffect
-        }
-        delay((4000..9000).random().toLong())
-        while (true) {
-            quip = WATER_QUIPS.random()
-            delay((3500..4500).random().toLong())
-            quip = null
-            delay((10000..25000).random().toLong())
-        }
-    }
 
     fun submitInput() {
         val q = input.trim()
@@ -208,14 +183,14 @@ fun ChatPanel(
 
             HorizontalDivider()
 
-            if (controller.running && quip != null) {
+            if (controller.running && controller.runQuip != null) {
                 Row(
                     Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(Modifier.size(6.dp).clip(CircleShape).background(MaterialTheme.colorScheme.tertiary))
                     Text(
-                        quip.orEmpty(),
+                        controller.runQuip.orEmpty(),
                         modifier = Modifier.padding(start = 8.dp).alpha(quipAlpha),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.tertiary
