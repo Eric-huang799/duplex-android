@@ -33,6 +33,8 @@ class ChatMessage(
  * 内置 agent：与桌面版 src/main/agent/runtime.ts 的循环等价。
  * LLM 流式输出 → 工具调用 → 执行（ToolBridge）→ 回填结果 → 继续，直到无工具调用。
  */
+private const val DEFAULT_MAX_TOOL_ROUNDS = 60
+
 class ChatController(
     private val context: Context,
     private val scope: CoroutineScope,
@@ -193,8 +195,8 @@ class ChatController(
     private suspend fun runLoop() {
         var iterations = 0
         while (true) {
-            if (++iterations > 16) {
-                addMsg("info", "已达单轮工具调用上限（16 次），先停下来。")
+            if (++iterations > DEFAULT_MAX_TOOL_ROUNDS) {
+                addMsg("info", "已达单轮工具调用上限（60 次），先停下来。")
                 return
             }
             status = "思考中…"
