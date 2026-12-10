@@ -8,6 +8,8 @@ A shared browser for a human and an AI on Android — the human sees the rendere
 
 > **平板效果更好。** 大屏下 AI 侧栏、页面标注与多标签阅读的体验明显更佳；手机同样可用（AI 面板自动转为全屏）。
 >
+![Duplex Android tablet](docs/screenshots/android-0.3.2-topbar.png)
+
 > **Best on a tablet.** A large screen makes the AI side panel, page annotation and multi-tab reading notably better. Phones work too — the panel becomes a fullscreen sheet.
 
 ## Status
