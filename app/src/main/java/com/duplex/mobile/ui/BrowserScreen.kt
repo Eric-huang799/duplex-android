@@ -1,11 +1,14 @@
 package com.duplex.mobile.ui
 
 import android.widget.FrameLayout
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +32,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -99,6 +103,17 @@ fun BrowserScreen(tabs: TabManager, settings: SettingsStore) {
     // 标注模式优先：返回键收起标注工具（保留已画的标记）
     BackHandler(enabled = annotations.active) { annotations.finishFromPanel() }
 
+    fun emergencyStop() {
+        val hadWork = chat.running || annotations.active
+        if (chat.running) chat.stop()
+        if (annotations.active) annotations.finishFromPanel()
+        Toast.makeText(
+            context,
+            if (hadWork) "已急停" else "当前没有正在执行的任务",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
     fun requestAnnotation() {
         if (chat.running) chat.stop()
         if (annotations.start() && !wide) panelOpen = false
@@ -111,20 +126,24 @@ fun BrowserScreen(tabs: TabManager, settings: SettingsStore) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 4.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
+                            .padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(
-                            onClick = { tabs.active?.webView?.goBack() },
+                        EmergencyStopButton(active = chat.running || annotations.active) { emergencyStop() }
+                        Spacer(Modifier.width(4.dp))
+                        VerticalDivider(Modifier.height(24.dp))
+                        Spacer(Modifier.width(2.dp))
+                        DuplexIconButton(
+                            icon = Icons.AutoMirrored.Filled.ArrowBack,
+                            description = "后退",
                             enabled = active?.canGoBack == true
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "后退")
-                        }
-                        IconButton(
-                            onClick = { tabs.active?.webView?.goForward() },
-                            enabled = active?.canGoForward == true
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = "前进")
+                        ) { tabs.active?.webView?.goBack() }
+                        if (wide) {
+                            DuplexIconButton(
+                                icon = Icons.AutoMirrored.Filled.ArrowForward,
+                                description = "前进",
+                                enabled = active?.canGoForward == true
+                            ) { tabs.active?.webView?.goForward() }
                         }
                         OutlinedTextField(
                             value = address,
@@ -142,30 +161,12 @@ fun BrowserScreen(tabs: TabManager, settings: SettingsStore) {
                             keyboardActions = KeyboardActions(onGo = { open(address) }),
                             shape = RoundedCornerShape(22.dp)
                         )
-                        IconButton(onClick = { tabs.active?.webView?.reload() }) {
-                            Icon(Icons.Filled.Refresh, contentDescription = "刷新")
-                        }
-                        OutlinedButton(
-                            onClick = { panelOpen = !panelOpen },
-                            modifier = Modifier.size(44.dp),
-                            contentPadding = PaddingValues(0.dp),
-                            shape = RoundedCornerShape(10.dp),
-                            colors = if (panelOpen) {
-                                ButtonDefaults.outlinedButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                                )
-                            } else ButtonDefaults.outlinedButtonColors()
-                        ) {
-                            Text("AI", style = MaterialTheme.typography.labelLarge)
-                        }
-                        OutlinedButton(
-                            onClick = { switcherOpen = true },
-                            modifier = Modifier.size(44.dp),
-                            contentPadding = PaddingValues(0.dp),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text("${tabs.tabs.size}")
-                        }
+                        DuplexIconButton(
+                            icon = Icons.Filled.Refresh,
+                            description = "刷新"
+                        ) { tabs.active?.webView?.reload() }
+                        DuplexTextChip(label = "AI", selected = panelOpen, onClick = { panelOpen = !panelOpen })
+                        DuplexTextChip(label = "${tabs.tabs.size}", onClick = { switcherOpen = true })
                     }
                     if (loading) {
                         LinearProgressIndicator(
